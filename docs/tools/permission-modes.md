@@ -99,11 +99,11 @@ openclaw approvals get
 openclaw exec-policy show
 ```
 
-Outside the full-permission Gateway session exception described above, host exec uses the stricter result of OpenClaw config and the host-local approvals file. ACPX harness permissions do not loosen host exec approvals, and host exec approvals do not loosen ACPX harness prompts.
+Outside the full-permission Gateway session exception described above, host exec uses the stricter result of OpenClaw config and the host-local approvals file. Host exec approvals do not apply to ACPX harnesses, which run their own tools with their own permissions.
 
 ## Related
 
 - [Exec approvals](/tools/exec-approvals)
 - [Exec approvals - advanced](/tools/exec-approvals-advanced)
 - [Codex harness](/plugins/codex-harness)
-- [ACP agents setup](/tools/acp-agents-setup#permission-configuration)
+- [ACP agents setup](/tools/acp-agents-setup#permissions-and-security-boundary)

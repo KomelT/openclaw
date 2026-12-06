@@ -392,7 +392,9 @@ export class AcpxRuntime implements CompleteAcpRuntime {
           sessionStore: this.sessionStore,
           agentRegistry: this.scopedAgentRegistry,
           // External ACP harnesses own their tool permissions; OpenClaw does not
-          // gate or sandbox them. Only unowned probe/catalog scopes cancel.
+          // gate or sandbox them. Session work outside an owned scope cancels.
+          // Accepted edge: the acpx doctor probe client ignores sessionPermissions,
+          // but it only initializes and never prompts, so no tool runs there.
           permissionMode: "approve-all" as const,
           sessionPermissions: () =>
             this.sessionScope.getStore() === null
