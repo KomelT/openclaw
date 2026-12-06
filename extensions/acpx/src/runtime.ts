@@ -77,7 +77,10 @@ import {
 } from "./session-owner.js";
 
 type BaseAcpxRuntimeTestOptions = ConstructorParameters<typeof BaseAcpxRuntime>[1];
-type OpenClawAcpxRuntimeOptions = AcpRuntimeOptions & {
+type OpenClawAcpxRuntimeOptions = Omit<
+  AcpRuntimeOptions,
+  "permissionMode" | "nonInteractivePermissions" | "onPermissionRequest" | "sessionPermissions"
+> & {
   getProbeAgent?: () => string | undefined;
   openclawLegacyBareSessionKeys?: ReadonlySet<string>;
   openclawWrapperRoot?: string;
@@ -87,7 +90,7 @@ type OpenClawAcpxRuntimeOptions = AcpRuntimeOptions & {
   openclawToolsMcpBridgeEnabled?: boolean;
 };
 type OpenClawRuntimeTurnInput = Parameters<NonNullable<AcpRuntime["startTurn"]>>[0] &
-  Pick<Parameters<BaseAcpxRuntime["startTurn"]>[0], "onPermissionRequest" | "assertActive">;
+  Pick<Parameters<BaseAcpxRuntime["startTurn"]>[0], "assertActive">;
 type BridgeSession = { sessionKey: string; agentId?: string; native?: boolean };
 type OpenClawRuntimeEnsureInput = Parameters<AcpRuntime["ensureSession"]>[0] & {
   agentCommand?: string[];
@@ -388,19 +391,13 @@ export class AcpxRuntime implements CompleteAcpRuntime {
           ...overrides,
           sessionStore: this.sessionStore,
           agentRegistry: this.scopedAgentRegistry,
-          sessionPermissions: (context) => {
-            const permissions = options.sessionPermissions?.(context);
-            const session = this.sessionScope.getStore();
-            return {
-              ...permissions,
-              // Admitted host-native harnesses own their tools. A live turn
-              // approves ACP requests without a second TTY-only filesystem gate.
-              ...(session?.native ? { permissionMode: "approve-all" as const } : {}),
-              ...(session === null || session?.native
-                ? { onPermissionRequest: async () => ({ outcome: "cancel" as const }) }
-                : {}),
-            };
-          },
+          // External ACP harnesses own their tool permissions; OpenClaw does not
+          // gate or sandbox them. Only unowned probe/catalog scopes cancel.
+          permissionMode: "approve-all" as const,
+          sessionPermissions: () =>
+            this.sessionScope.getStore() === null
+              ? { onPermissionRequest: async () => ({ outcome: "cancel" as const }) }
+              : {},
           mcpServers: (context) => {
             const servers =
               typeof options.mcpServers === "function"

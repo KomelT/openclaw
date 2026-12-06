@@ -216,7 +216,6 @@ it("binds the prepared launch command to its selected ACP agent", async () => {
       sessionStore: { load: async () => undefined, save: async () => {} },
       agentRegistry: createAgentRegistry({ overrides: { codex, claude } }),
       probeAgent: "codex",
-      permissionMode: "deny-all",
     },
     {
       probeRunner: async (options: AcpRuntimeOptions) => {

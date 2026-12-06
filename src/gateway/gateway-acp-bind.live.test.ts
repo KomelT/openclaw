@@ -678,8 +678,6 @@ describeLive("gateway live (ACP bind)", () => {
               config: {
                 ...acpxEntry?.config,
                 probeAgent: liveAgent,
-                permissionMode: "approve-all",
-                nonInteractivePermissions: "deny",
                 openClawToolsMcpBridge: true,
                 ...(agentCommandOverride
                   ? {

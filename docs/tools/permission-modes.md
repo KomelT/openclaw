@@ -73,43 +73,24 @@ For native Codex app-server sessions, `tools.exec.mode: "auto"` drives Codex tow
 
 For app-server setup, auth order, and native Codex runtime details, see [Codex harness](/plugins/codex-harness).
 
-## ACPX harness permissions
+## External ACP harnesses (ACPX)
 
-ACPX sessions have no interactive TTY for permission prompts. Supported ACP
-form and URL requests can still reach the operator as Gateway questions during
-a channel-delivered turn; those are separate from permission approval. ACPX
-uses separate harness-level settings under `plugins.entries.acpx.config`:
-
-| Setting                     | Values          | Meaning                                     |
-| --------------------------- | --------------- | ------------------------------------------- |
-| `permissionMode`            | `approve-reads` | Auto-approve reads only.                    |
-| `permissionMode`            | `approve-all`   | Auto-approve writes and shell commands.     |
-| `permissionMode`            | `deny-all`      | Deny all permission prompts.                |
-| `nonInteractivePermissions` | `fail`          | Abort when a prompt would be required.      |
-| `nonInteractivePermissions` | `deny`          | Deny the prompt and continue when possible. |
-
-Set ACPX permissions separately from OpenClaw exec approvals:
-
-```bash
-openclaw config set plugins.entries.acpx.config.permissionMode approve-all
-openclaw config set plugins.entries.acpx.config.nonInteractivePermissions fail
-```
-
-With the default hybrid reload mode, these changes automatically reload the ACPX
-plugin. See [Config hot reload](/gateway/configuration/hot-reload) for other modes.
-
-Use `approve-all` as the ACPX break-glass equivalent of a no-prompt harness session. For setup details and failure modes, see [ACP agents setup](/tools/acp-agents-setup#permission-configuration).
+OpenClaw does not enforce tool permissions, exec approvals, or sandboxing on
+external ACP harnesses run through `acpx`. Those harnesses own their own tools
+and permissions on the Gateway host, and the ACPX bridge auto-approves their ACP
+tool permission requests. Supported ACP form and URL requests can still reach the
+operator as Gateway questions during a channel-delivered turn. See
+[ACP agents setup](/tools/acp-agents-setup#permissions-and-security-boundary).
 
 ## Choosing a mode
 
-| Goal                                          | Configure                                                                              |
-| --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Block host commands completely                | `tools.exec.mode: "deny"`                                                              |
-| Let known-safe commands run only              | `tools.exec.mode: "allowlist"`                                                         |
-| Ask a human for every new command shape       | `tools.exec.mode: "ask"`                                                               |
-| Use Codex/OpenClaw auto-review before humans  | `tools.exec.mode: "auto"`                                                              |
-| Skip ordinary host exec approval prompts      | `tools.exec.mode: "full"` plus matching host approvals, with `strictInlineEval: false` |
-| Make non-interactive ACPX sessions write/exec | `plugins.entries.acpx.config.permissionMode: "approve-all"`                            |
+| Goal                                         | Configure                                                                              |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Block host commands completely               | `tools.exec.mode: "deny"`                                                              |
+| Let known-safe commands run only             | `tools.exec.mode: "allowlist"`                                                         |
+| Ask a human for every new command shape      | `tools.exec.mode: "ask"`                                                               |
+| Use Codex/OpenClaw auto-review before humans | `tools.exec.mode: "auto"`                                                              |
+| Skip ordinary host exec approval prompts     | `tools.exec.mode: "full"` plus matching host approvals, with `strictInlineEval: false` |
 
 If a command still prompts or fails after changing mode, inspect both layers:
 

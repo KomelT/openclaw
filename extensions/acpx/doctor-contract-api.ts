@@ -6,7 +6,12 @@ import {
 } from "openclaw/plugin-sdk/runtime-doctor-migrations";
 
 const ACPX_CONFIG_PATH = ["plugins", "entries", "acpx", "config"] as const;
-const RETIRED_ACPX_CONFIG_KEYS = ["strictWindowsCmdWrapper", "queueOwnerTtlSeconds"] as const;
+const RETIRED_ACPX_CONFIG_KEYS = [
+  "strictWindowsCmdWrapper",
+  "queueOwnerTtlSeconds",
+  "permissionMode",
+  "nonInteractivePermissions",
+] as const;
 
 /** Retired ACPX config that `openclaw doctor --fix` removes before strict validation. */
 export const legacyConfigRules = RETIRED_ACPX_CONFIG_KEYS.map((key) => ({

@@ -223,7 +223,6 @@ The Control UI generates device identity with pure-JS Ed25519, so pairing works 
     - `hooks.gmail.allowUnsafeExternalContent=true`
     - `hooks.mappings[<index>].allowUnsafeExternalContent=true`
     - `tools.exec.applyPatch.workspaceOnly=false`
-    - `plugins.entries.acpx.config.permissionMode=approve-all`
 
   </Accordion>
 

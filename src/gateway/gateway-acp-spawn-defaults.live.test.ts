@@ -409,8 +409,6 @@ function createConfig(params: {
         acpx: {
           enabled: true,
           config: {
-            permissionMode: "approve-all",
-            nonInteractivePermissions: "deny",
             agents: {
               [params.acpAgentId]: resolveAcpAgentCommand(params.acpAgentId),
             },

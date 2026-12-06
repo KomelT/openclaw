@@ -29,14 +29,6 @@ export const AcpxNativeAgentsSchema = z
   })
   .optional();
 
-const ACPX_PERMISSION_MODES = ["approve-all", "approve-reads", "deny-all"] as const;
-/** Permission policy applied to interactive ACPX tool requests. */
-export type AcpxPermissionMode = (typeof ACPX_PERMISSION_MODES)[number];
-
-const ACPX_NON_INTERACTIVE_POLICIES = ["deny", "fail"] as const;
-/** Permission policy applied when ACPX cannot ask a human for approval. */
-export type AcpxNonInteractivePermissionPolicy = (typeof ACPX_NON_INTERACTIVE_POLICIES)[number];
-
 /** Default timeout for ACPX startup and control operations. */
 export const DEFAULT_ACPX_TIMEOUT_SECONDS = 120;
 
@@ -48,8 +40,6 @@ export type ResolvedAcpxPluginConfig = {
   cwd: string;
   stateDir: string;
   probeAgent?: string;
-  permissionMode: AcpxPermissionMode;
-  nonInteractivePermissions: AcpxNonInteractivePermissionPolicy;
   pluginToolsMcpBridge: boolean;
   openClawToolsMcpBridge: boolean;
   timeoutSeconds?: number;
@@ -97,16 +87,6 @@ export const AcpxPluginConfigSchema = z.strictObject({
   cwd: nonEmptyTrimmedString("cwd must be a non-empty string").optional(),
   stateDir: nonEmptyTrimmedString("stateDir must be a non-empty string").optional(),
   probeAgent: nonEmptyTrimmedString("probeAgent must be a non-empty string").optional(),
-  permissionMode: z
-    .enum(ACPX_PERMISSION_MODES, {
-      error: `permissionMode must be one of: ${ACPX_PERMISSION_MODES.join(", ")}`,
-    })
-    .optional(),
-  nonInteractivePermissions: z
-    .enum(ACPX_NON_INTERACTIVE_POLICIES, {
-      error: `nonInteractivePermissions must be one of: ${ACPX_NON_INTERACTIVE_POLICIES.join(", ")}`,
-    })
-    .optional(),
   pluginToolsMcpBridge: z.boolean({ error: "pluginToolsMcpBridge must be a boolean" }).optional(),
   openClawToolsMcpBridge: z
     .boolean({ error: "openClawToolsMcpBridge must be a boolean" })

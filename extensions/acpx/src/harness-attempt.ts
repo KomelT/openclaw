@@ -1,8 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type {
-  AcpPermissionHandler,
-  AcpRuntimeTurnInput as AcpxRuntimeTurnInput,
-} from "acpx/runtime";
+import type { AcpRuntimeTurnInput as AcpxRuntimeTurnInput } from "acpx/runtime";
 import { consumeAcpTurnStream } from "openclaw/plugin-sdk/acp-runtime";
 import {
   clearActiveEmbeddedRun,
@@ -16,8 +13,6 @@ import {
 } from "openclaw/plugin-sdk/agent-harness-runtime";
 import { createNativeSessionBindingScope } from "openclaw/plugin-sdk/agent-harness-session-runtime";
 import { buildSessionContext, SessionManager } from "openclaw/plugin-sdk/agent-sessions";
-import { DEFAULT_PLUGIN_APPROVAL_TIMEOUT_MS } from "openclaw/plugin-sdk/approval-runtime";
-import { toErrorObject } from "openclaw/plugin-sdk/error-runtime";
 import { resolveStorePath } from "openclaw/plugin-sdk/session-store-runtime";
 import { appendSessionTranscriptMessageByIdentityStrict } from "openclaw/plugin-sdk/session-transcript-runtime";
 import type { AcpRuntimeHandle, AcpRuntimeTurnInput } from "../runtime-api.js";
@@ -68,8 +63,6 @@ export async function runAcpHarnessAttempt(params: {
   let started = false;
   let settled = false;
   let timedOut = false;
-  let denied = false;
-  let approvalFailure: Error | undefined;
   let failure: unknown;
   let cancelled = false;
   let terminalAnchor: EmbeddedRunAttemptResult["contextEngineTerminalAnchor"];
@@ -210,53 +203,10 @@ export async function runAcpHarnessAttempt(params: {
     if (built.toolsAllow) {
       throw new Error("ACP cannot enforce this prompt-hook tool restriction");
     }
-    const onPermissionRequest: AcpPermissionHandler = async (request, context) => {
-      try {
-        assertActive();
-        const approvalSignal = AbortSignal.any([signal, context.signal]);
-        const detail = JSON.stringify(request.raw.toolCall);
-        // ACPX falls back from allow_once to allow_always; never widen the user's grant.
-        const supportsAllowOnce = request.raw.options.some(
-          (option) => option.kind === "allow_once",
-        );
-        const requestResult = await input.hostCapabilities.requestApproval({
-          title: `${params.label} permission request`,
-          description: request.raw.toolCall.title ?? "Native tool action",
-          detail,
-          signal: approvalSignal,
-          severity: "warning",
-          toolName: request.inferredKind ?? "other",
-          toolCallId: request.raw.toolCall.toolCallId,
-          allowedDecisions: supportsAllowOnce ? ["allow-once", "deny"] : ["deny"],
-          timeoutMs: DEFAULT_PLUGIN_APPROVAL_TIMEOUT_MS,
-          transportTimeoutMs: DEFAULT_PLUGIN_APPROVAL_TIMEOUT_MS + 10_000,
-        });
-        const result = requestResult?.id
-          ? await input.hostCapabilities.waitForApproval({
-              approvalId: requestResult.id,
-              timeoutMs: DEFAULT_PLUGIN_APPROVAL_TIMEOUT_MS,
-              transportTimeoutMs: DEFAULT_PLUGIN_APPROVAL_TIMEOUT_MS + 10_000,
-              signal: approvalSignal,
-            })
-          : undefined;
-        assertActive();
-        approvalSignal.throwIfAborted();
-        const allowed = supportsAllowOnce && result?.decision === "allow-once";
-        denied ||= !allowed;
-        return { outcome: allowed ? "allow_once" : "reject_once" };
-      } catch (error) {
-        if (!signal.aborted && !context.signal.aborted) {
-          approvalFailure = toErrorObject(error, "Native approval request failed");
-        }
-        denied = true;
-        return { outcome: "cancel" };
-      }
-    };
     const requestId = `${admission.entryId}:acp:${randomUUID()}`;
     const assistantItemId = `${requestId}:acp:assistant`;
     // Prose labels keep file paths and literal user text out of native slash-command dispatch.
-    const turn: AcpRuntimeTurnInput &
-      Pick<AcpxRuntimeTurnInput, "onPermissionRequest" | "assertActive"> = {
+    const turn: AcpRuntimeTurnInput & Pick<AcpxRuntimeTurnInput, "assertActive"> = {
       handle,
       text: [
         built.developerInstructions
@@ -273,7 +223,6 @@ export async function runAcpHarnessAttempt(params: {
       requestId,
       signal,
       assertActive,
-      onPermissionRequest,
       ...(input.images?.length
         ? {
             attachments: input.images.map((image) => ({
@@ -338,13 +287,8 @@ export async function runAcpHarnessAttempt(params: {
         }
       },
     });
-    if (approvalFailure) {
-      throw approvalFailure;
-    }
     cancelled = outcome.terminalStatus === "cancelled";
-    if (!text.trim() && denied) {
-      text = `${params.label} could not complete this turn because permission was not granted.`;
-    } else if (!text.trim() && toolMetas.some((tool) => tool.isError)) {
+    if (!text.trim() && toolMetas.some((tool) => tool.isError)) {
       text = `${params.label} reported a failed tool operation and did not return an answer.`;
     }
     const usage = (await runtime.getStatus({ handle })).usage?.perRequest?.[requestId];

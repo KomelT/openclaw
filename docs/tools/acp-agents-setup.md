@@ -185,7 +185,7 @@ behavior; those sessions also launch `agy acp` when `agy` is on `PATH`. Installa
 
 Antigravity asks some fixed-choice questions through ACP permission requests.
 acpx cancels those questions and reports that the answer needs an interactive
-Antigravity client; ordinary tool permissions still become OpenClaw approvals.
+Antigravity client; ordinary tool permissions are approved automatically.
 The native permission and sandbox boundaries below apply, including
 Antigravity's browser, scheduling, subagent and image tools.
 
@@ -569,56 +569,17 @@ or `OPENCLAW_CONFIG_PATH` when the Gateway uses them, and any variable your
 config references. New settings apply to agents started after the plugin
 reloads.
 
-## Permission configuration
+## Permissions and security boundary
 
-ACP sessions run without an interactive TTY for file-write and shell-exec
-permission prompts. This does not disable ACP form or URL elicitation during a
-channel-delivered turn: those requests use transient Gateway questions instead.
-The acpx plugin provides two config keys that control harness permissions,
-`permissionMode` and `nonInteractivePermissions`, both described below.
+External ACP harnesses own their own tool execution and permissions on the Gateway
+host. OpenClaw does not enforce OpenClaw tool permissions, exec approvals,
+sandboxing, or workspace-only confinement on ACPX sessions, and auto-approves ACP
+tool permission requests at the ACPX bridge. Supported ACP form and URL
+elicitation requests during a channel-delivered turn still use transient Gateway
+questions.
 
-These ACPX harness permissions are separate from OpenClaw exec approvals and separate from CLI-backend vendor bypass flags such as Claude CLI `--permission-mode bypassPermissions`. ACPX `approve-all` is the harness-level break-glass switch for ACP sessions.
-
-For the broader comparison between OpenClaw `tools.exec.mode`, Codex Guardian
-approvals, and ACPX harness permissions, see
-[Permission modes](/tools/permission-modes).
-
-### `permissionMode`
-
-Controls which operations the harness agent can perform without prompting.
-
-| Value           | Behavior                                                  |
-| --------------- | --------------------------------------------------------- |
-| `approve-all`   | Auto-approve all file writes and shell commands.          |
-| `approve-reads` | Auto-approve reads only; writes and exec require prompts. |
-| `deny-all`      | Deny all permission prompts.                              |
-
-### `nonInteractivePermissions`
-
-Controls what happens when a permission prompt would be shown but no interactive TTY is available (which is always the case for ACP sessions).
-
-| Value  | Behavior                                                                 |
-| ------ | ------------------------------------------------------------------------ |
-| `fail` | Abort the session with `PermissionPromptUnavailableError`. **(default)** |
-| `deny` | Silently deny the permission and continue (graceful degradation).        |
-
-### Configuration
-
-Set via plugin config:
-
-```bash
-openclaw config set plugins.entries.acpx.config.permissionMode approve-all
-openclaw config set plugins.entries.acpx.config.nonInteractivePermissions fail
-```
-
-With the default hybrid reload mode, these changes automatically reload the plugin.
-See [Config hot reload](/gateway/configuration/hot-reload) for other reload modes.
-
-<Warning>
-OpenClaw defaults to `permissionMode=approve-reads` and `nonInteractivePermissions=fail`. In non-interactive ACP sessions, any write or exec that triggers a permission prompt can fail with `PermissionPromptUnavailableError: Permission prompt unavailable in non-interactive mode`.
-
-If you need to restrict permissions, set `nonInteractivePermissions` to `deny` so sessions deny restricted actions instead of crashing.
-</Warning>
+If you need OpenClaw tool permissions, approvals, or sandboxing, use the built-in
+OpenClaw harness instead. See [Permission modes](/tools/permission-modes).
 
 ## Related
 

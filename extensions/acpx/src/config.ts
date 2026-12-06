@@ -13,12 +13,7 @@ import {
 } from "openclaw/plugin-sdk/string-coerce-runtime";
 import { splitCommandParts } from "./command-line.js";
 import { AcpxPluginConfigSchema } from "./config-schema.js";
-import type {
-  AcpxPermissionMode,
-  AcpxNonInteractivePermissionPolicy,
-  McpServerConfig,
-  ResolvedAcpxPluginConfig,
-} from "./config-schema.js";
+import type { McpServerConfig, ResolvedAcpxPluginConfig } from "./config-schema.js";
 export { type ResolvedAcpxPluginConfig } from "./config-schema.js";
 
 const MANAGED_MCP_BRIDGES = [
@@ -101,9 +96,6 @@ export function resolveAcpxPluginRoot(moduleUrl: string = import.meta.url): stri
     resolvedRoot
   );
 }
-
-const DEFAULT_PERMISSION_MODE: AcpxPermissionMode = "approve-reads";
-const DEFAULT_NON_INTERACTIVE_POLICY: AcpxNonInteractivePermissionPolicy = "fail";
 
 export function resolveOpenClawRoot(currentRoot: string): string {
   if (
@@ -233,9 +225,6 @@ export function resolveAcpxPluginConfig(params: {
     cwd,
     stateDir,
     probeAgent: normalized.probeAgent,
-    permissionMode: normalized.permissionMode ?? DEFAULT_PERMISSION_MODE,
-    nonInteractivePermissions:
-      normalized.nonInteractivePermissions ?? DEFAULT_NON_INTERACTIVE_POLICY,
     pluginToolsMcpBridge,
     openClawToolsMcpBridge,
     timeoutSeconds: normalized.timeoutSeconds,

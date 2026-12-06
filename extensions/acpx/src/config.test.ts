@@ -28,8 +28,6 @@ it("resolves state independently of the session working directory", () => {
   expect(resolved).toMatchObject({
     cwd: workspaceDir,
     stateDir: path.join(stateDir, "acpx"),
-    permissionMode: "approve-reads",
-    nonInteractivePermissions: "fail",
     timeoutSeconds: 120,
     probeAgent: undefined,
   });

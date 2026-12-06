@@ -29,7 +29,6 @@ it("round-trips codex-acp request_user_input through real processes without empt
     agentRegistry: createAgentRegistry({
       overrides: { codex: [process.execPath, codexAcpPath] },
     }),
-    permissionMode: "deny-all",
     elicitationModes: ["form", "url"],
     timeoutMs: 5_000,
   });

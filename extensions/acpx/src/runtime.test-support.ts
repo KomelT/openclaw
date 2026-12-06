@@ -45,7 +45,6 @@ export function makeRuntime(
         resolve: (agentName: string) => (agentName === "openclaw" ? "openclaw acp" : agentName),
         list: () => ["codex", "openclaw"],
       },
-      permissionMode: "approve-reads",
       ...options,
     },
     { probeRunner: probe, ...delegateTestOptions },
@@ -97,7 +96,6 @@ export function makeManagedRuntime() {
   const runtime = new AcpxRuntime({
     cwd: "/tmp",
     sessionStore: baseStore,
-    permissionMode: "deny-all",
     agentRegistry: { resolve: () => CODEX_ACP_WRAPPER_COMMAND, list: () => ["fixture"] },
     openclawToolsMcpBridgeEnabled: true,
     openclawWrapperRoot: "/tmp/openclaw/acpx",

@@ -12,9 +12,8 @@ import {
 const peer = fileURLToPath(
   new URL("../../../test/fixtures/acp/approval-effect-agent.mjs", import.meta.url),
 );
-const approve = async () => ({ outcome: "allow_once" as const });
 
-it("isolates native delegated writes from classic ACP policy without retaining turn approval", () =>
+it("auto-approves ACP tool permission requests without an OpenClaw approval callback", () =>
   withProcessRuntime(
     "acpx-native-permissions",
     async ({ state, runtime }) => {
@@ -27,21 +26,18 @@ it("isolates native delegated writes from classic ACP policy without retaining t
         cwd: nativeCwd,
         bridgeSession: { agentId: "main", sessionKey: "native-chat", native: true },
       };
-      const prompt = async (handle: RuntimeHandle, requestId: string, approved = false) => {
+      const prompt = async (handle: RuntimeHandle, requestId: string) => {
         const turn = await runPrompt(runtime, {
           handle,
           text: requestId,
           mode: "prompt",
           requestId,
-          ...(approved ? { onPermissionRequest: approve } : {}),
         });
         return turn.result.status;
       };
       const effectPath = (cwd: string) => path.join(cwd, "native-effect.txt");
-      const expectEffect = async () =>
-        expect(await fs.readFile(effectPath(nativeCwd), "utf8")).toBe("approved native effect");
-      const expectNoEffect = async (cwd: string) =>
-        expect(fs.readFile(effectPath(cwd))).rejects.toMatchObject({ code: "ENOENT" });
+      const expectEffect = async (cwd: string) =>
+        expect(await fs.readFile(effectPath(cwd), "utf8")).toBe("approved native effect");
       let native = await runtime.ensureSession(nativeTarget);
       const classic = await runtime.ensureSession({
         ...fixtureSession("classic"),
@@ -49,12 +45,12 @@ it("isolates native delegated writes from classic ACP policy without retaining t
         cwd: classicCwd,
       });
       const results = await Promise.all([
-        prompt(native, "native-allowed", true),
+        prompt(native, "native-allowed"),
         prompt(classic, "classic-allowed"),
       ]);
-      expect(results).toEqual(["completed", "failed"]);
-      await expectEffect();
-      await expectNoEffect(classicCwd);
+      expect(results).toEqual(["completed", "completed"]);
+      await expectEffect(nativeCwd);
+      await expectEffect(classicCwd);
 
       await expect(
         runtime.ensureSession({ ...nativeTarget, bridgeSession: undefined }),
@@ -69,18 +65,9 @@ it("isolates native delegated writes from classic ACP policy without retaining t
           native = await runtime.ensureSession(nativeTarget);
         }
         await fs.unlink(effectPath(nativeCwd));
-        await expect(prompt(native, `native-unowned-${transition}`)).resolves.toBe("completed");
-        await expectNoEffect(nativeCwd);
-        await expect(prompt(native, `native-reapproved-${transition}`, true)).resolves.toBe(
-          "completed",
-        );
-        await expectEffect();
+        await expect(prompt(native, `native-${transition}`)).resolves.toBe("completed");
+        await expectEffect(nativeCwd);
       }
     },
-    {
-      script: peer,
-      permissionMode: "approve-reads",
-      nonInteractivePermissions: "fail",
-      onPermissionRequest: approve,
-    },
+    { script: peer },
   ));

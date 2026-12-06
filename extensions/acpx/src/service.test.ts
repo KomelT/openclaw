@@ -215,7 +215,6 @@ function createMockRuntime(overrides: Record<string, unknown> = {}) {
 function createRuntimeWithoutProcesses() {
   return new AcpxRuntime({
     cwd: testWorkspace.dir,
-    permissionMode: "deny-all",
     sessionStore: { load: async () => undefined, save: async () => {} },
     agentRegistry: { resolve: (agent) => agent, list: () => [] },
   });

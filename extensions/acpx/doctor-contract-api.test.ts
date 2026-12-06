@@ -22,14 +22,25 @@ vi.mock("./runtime-api.js", () => {
 
 it("repairs retired config keys before strict validation and reports doctor --fix", () => {
   expect(legacyConfigRules).toEqual(
-    ["strictWindowsCmdWrapper", "queueOwnerTtlSeconds"].map((key) =>
+    [
+      "strictWindowsCmdWrapper",
+      "queueOwnerTtlSeconds",
+      "permissionMode",
+      "nonInteractivePermissions",
+    ].map((key) =>
       expect.objectContaining({
         path: ["plugins", "entries", "acpx", "config", key],
         message: expect.stringContaining("openclaw doctor --fix"),
       }),
     ),
   );
-  const legacy = { cwd: "/tmp/acpx", strictWindowsCmdWrapper: false, queueOwnerTtlSeconds: 30 };
+  const legacy = {
+    cwd: "/tmp/acpx",
+    strictWindowsCmdWrapper: false,
+    queueOwnerTtlSeconds: 30,
+    permissionMode: "approve-reads",
+    nonInteractivePermissions: "fail",
+  };
   const config: OpenClawConfig = {
     plugins: { entries: { acpx: { enabled: true, config: { ...legacy } } } },
   };
@@ -37,7 +48,7 @@ it("repairs retired config keys before strict validation and reports doctor --fi
   const repaired = result.config.plugins?.entries?.acpx;
 
   expect(result.changes).toEqual([
-    "Removed retired ACPX plugin config: plugins.entries.acpx.config.strictWindowsCmdWrapper, plugins.entries.acpx.config.queueOwnerTtlSeconds.",
+    "Removed retired ACPX plugin config: plugins.entries.acpx.config.strictWindowsCmdWrapper, plugins.entries.acpx.config.queueOwnerTtlSeconds, plugins.entries.acpx.config.permissionMode, plugins.entries.acpx.config.nonInteractivePermissions.",
   ]);
   expect(repaired).toEqual({ enabled: true, config: { cwd: "/tmp/acpx" } });
   expect(AcpxPluginConfigSchema.safeParse(repaired?.config).success).toBe(true);

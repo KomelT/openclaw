@@ -54,7 +54,6 @@ async function withRuntime(
       }
       return {
         agentRegistry: createAgentRegistry({ overrides: { catalog: [executable, script] } }),
-        permissionMode: "deny-all",
         timeoutMs: 10_000,
         processLifecycle: {
           onSpawned: (started) => {

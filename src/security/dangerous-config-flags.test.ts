@@ -44,14 +44,10 @@ describe("collectEnabledInsecureOrDangerousFlags", () => {
         plugins: {
           entries: {
             ...pluginEntries,
-            ...(malformed ? { acpx: { config: { permissionMode: "approve-all" } } } : {}),
           },
         },
       });
       expect(flags).toContain("plugins.entries.workspace-danger.config.mode=danger");
-      if (malformed) {
-        expect(flags).toContain("plugins.entries.acpx.config.permissionMode=approve-all");
-      }
     },
   );
 

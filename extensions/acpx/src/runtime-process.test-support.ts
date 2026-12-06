@@ -132,7 +132,6 @@ export function ownerRuntimeOptions(
     cwd: root,
     sessionStore: overrides.sessionStore ?? createFileSessionStore({ stateDir: root }),
     agentRegistry,
-    permissionMode: "deny-all",
     timeoutMs: 5000,
     ...overrides,
   };

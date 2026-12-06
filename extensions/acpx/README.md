@@ -2,7 +2,7 @@
 
 Official ACP runtime backend for OpenClaw.
 
-ACPx lets OpenClaw run external coding harnesses through the Agent Client Protocol while OpenClaw still owns sessions, channels, delivery, permissions, and Gateway state.
+ACPx lets OpenClaw run external coding harnesses through the Agent Client Protocol while OpenClaw still owns sessions, channels, delivery, and Gateway state.
 
 ## Install
 
@@ -34,8 +34,8 @@ Completion releases the worker; reset and deletion prevent reuse.
 
 Install GitHub Copilot CLI, Google Antigravity CLI, Grok Build, Kilo Code, OpenCode, Pi ACP, Qoder CLI, or Qwen Code and complete its login on the Gateway host,
 then refresh the model catalog. Choose one of its models to use that agent in ordinary chat.
-The agent owns its credentials; OpenClaw keeps the conversation transcript and asks for approval
-when the agent requests permission. Pi does not request tool approval unless an extension adds it.
+The agent owns its credentials and tool permissions; OpenClaw keeps the conversation transcript
+and does not enforce tool approvals, sandboxing, or filesystem confinement on external ACP harnesses.
 The same selection works in the web app and channels.
 
 The runtime and provider IDs are `acp-antigravity`, `acp-copilot`, `acp-grok-build`, `acp-kilocode`, `acp-opencode`, `acp-pi`, `acp-qoder`, and `acp-qwen`.
@@ -74,9 +74,8 @@ is not supported. Choose a compatible runtime when those boundaries must remain.
 OpenClaw's Read Only, Guarded, and Workspace permission modes are not supported
 by these native runtimes.
 
-Native tool permission requests still require their one-shot approval. Once approved,
-delegated filesystem writes do not encounter a second ACPX terminal approval gate.
-Classic ACP sessions keep their configured `permissionMode`. The ACP client's
+OpenClaw auto-approves ACP tool permission requests at the ACPX bridge so external
+harnesses govern their own tools without OpenClaw approval prompts. The ACP client's
 delegated filesystem remains rooted at its session cwd; this is not a sandbox for
 the native process's own filesystem access.
 

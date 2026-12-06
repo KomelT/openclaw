@@ -57,12 +57,6 @@
       ]
     },
     {
-      "id": "permissions",
-      "title": "Permissions",
-      "order": 20,
-      "properties": ["permissionMode", "nonInteractivePermissions"]
-    },
-    {
       "id": "tools-and-mcp-servers",
       "title": "Tools and MCP servers",
       "order": 30,
@@ -90,14 +84,6 @@
       "probeAgent": {
         "type": "string",
         "minLength": 1
-      },
-      "permissionMode": {
-        "type": "string",
-        "enum": ["approve-all", "approve-reads", "deny-all"]
-      },
-      "nonInteractivePermissions": {
-        "type": "string",
-        "enum": ["deny", "fail"]
       },
       "pluginToolsMcpBridge": {
         "type": "boolean"
@@ -195,14 +181,6 @@
       "label": "State Directory",
       "help": "Directory used for embedded ACP session state and persistence."
     },
-    "permissionMode": {
-      "label": "Permission Mode",
-      "help": "Default permission policy for embedded ACP runtime prompts."
-    },
-    "nonInteractivePermissions": {
-      "label": "Non-Interactive Permission Policy",
-      "help": "Policy when interactive permission prompts are unavailable."
-    },
     "pluginToolsMcpBridge": {
       "label": "Plugin Tools MCP Bridge",
       "help": "Default off. When enabled, inject the built-in OpenClaw plugin-tools MCP server into embedded ACP sessions so ACP agents can call plugin-registered tools.",
@@ -253,12 +231,6 @@
     }
   },
   "configContracts": {
-    "dangerousFlags": [
-      {
-        "path": "permissionMode",
-        "equals": "approve-all"
-      }
-    ],
     "secretInputs": {
       "bundledDefaultEnabled": false,
       "paths": [
