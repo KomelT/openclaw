@@ -137,8 +137,6 @@ const configPath = writeGatewayBenchConfig(
           config: {
             cwd: workspace,
             stateDir: path.join(fixture, "acpx-state"),
-            permissionMode: "deny-all",
-            nonInteractivePermissions: "deny",
             agents: {
               main: {
                 command: process.execPath,

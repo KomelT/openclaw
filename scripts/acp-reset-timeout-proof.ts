@@ -598,8 +598,6 @@ async function runScenario(params: {
           config: {
             cwd: params.repoRoot,
             stateDir: acpxStateDir,
-            permissionMode: "deny-all",
-            nonInteractivePermissions: "deny",
             agents: {
               [PROOF_ACP_AGENT]: {
                 command: process.execPath,
