@@ -73,6 +73,7 @@ export function createUsagePage(context: ApplicationContext) {
   let usageOffset = 0;
   let selectedSession: UsageSessionEntry | null = null;
   let usageAgentId: string | null = null;
+  let manualRefreshQuery: SessionUsageQuery | null = null;
   const timers: { dateDebounceTimer: number | null; queryDebounceTimer: number | null } = {
     dateDebounceTimer: null,
     queryDebounceTimer: null,
@@ -113,6 +114,7 @@ export function createUsagePage(context: ApplicationContext) {
         return;
       }
       refreshPolicy.interrupt();
+      manualRefreshQuery = null;
       usageRequest.reset();
       providerUsage.cancel();
       details.cancel();
@@ -253,6 +255,7 @@ export function createUsagePage(context: ApplicationContext) {
 
   function resetForClientChange() {
     clearDebounce("dateDebounceTimer");
+    manualRefreshQuery = null;
     usageRequest.reset();
     if (routeDataInitialized) {
       routeDataEnabled = false;
@@ -371,6 +374,29 @@ export function createUsagePage(context: ApplicationContext) {
 
   function usageLoading(): boolean {
     return !routeDataInitialized || timers.dateDebounceTimer !== null || usageRequest.pending;
+  }
+
+  function manualRefreshPending(): boolean {
+    return manualRefreshQuery !== null && isCurrentQuery(manualRefreshQuery);
+  }
+
+  async function refreshUsageManually(): Promise<void> {
+    if (manualRefreshPending()) {
+      return;
+    }
+    const query = currentQuery();
+    manualRefreshQuery = query;
+    for (const receipt of usagePublication().failures) {
+      acknowledgedUsageFailures.add(receipt);
+    }
+    try {
+      await refreshPolicy.request("manual");
+    } finally {
+      if (manualRefreshQuery === query) {
+        manualRefreshQuery = null;
+        notify();
+      }
+    }
   }
 
   const canReadUsage = () => hasOperatorReadAccess(gateway.snapshot?.hello?.auth ?? null);
@@ -510,6 +536,7 @@ export function createUsagePage(context: ApplicationContext) {
       result: usageResult(),
       data: {
         loading: usageLoading(),
+        manualRefreshPending: manualRefreshPending(),
         read: !routeDataInitialized ? routeRead.promise : (dateRead?.promise ?? usageRequest.read),
         exporting: usageExportRequest.pending,
         error: usageError,
@@ -565,12 +592,7 @@ export function createUsagePage(context: ApplicationContext) {
             clearSelectionsAndDetails();
             void refreshPolicy.request("manual");
           },
-          onRefresh: (): void | Promise<void> => {
-            for (const receipt of usagePublication().failures) {
-              acknowledgedUsageFailures.add(receipt);
-            }
-            return refreshPolicy.request("manual");
-          },
+          onRefresh: refreshUsageManually,
           onToggleHeaderPinned: () => {
             setPresentation((draft) => {
               draft.display.headerPinned = !draft.display.headerPinned;
