@@ -807,6 +807,16 @@ test.each<[string, string | undefined, boolean]>([
     const { ws, connected } = await tailscale(login, { ...options, ...auth, prePairDevice: false });
     expect(connected.ok, JSON.stringify(connected.error)).toBe(true);
     await expectProfile(ws, usePerson ? profileId : GATEWAY_OWNER_PROFILE_ID);
+    if (usePerson) {
+      testTailscaleWhois.value = null;
+      const retired = await tailscale(login, {
+        ...options,
+        prePairDevice: false,
+        deviceToken: cached.token,
+      });
+      expect(retired.connected.ok).toBe(false);
+      retired.ws.close();
+    }
     ws.close();
     expect(await waitForWsClose(ws, 1_000)).toBe(true);
   });
