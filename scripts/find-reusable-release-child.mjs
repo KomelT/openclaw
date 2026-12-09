@@ -58,7 +58,7 @@ try {
     excludeRunId: process.env.GITHUB_RUN_ID,
   });
 } catch (error) {
-  console.error(`Child reuse unavailable; dispatching fresh work: ${error.message}`);
+  console.error(`${role} reuse unavailable; dispatching fresh work: ${error.message}`);
 }
 if (selection) {
   const json = JSON.stringify(selection);
