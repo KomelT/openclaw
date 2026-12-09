@@ -278,10 +278,11 @@ export function registerAuthModesSuite(): void {
       ws.close();
     });
 
-    test("authorizes assistant media through the live Tailscale identity", async () => {
+    test.each([false, true])("loads Tailscale media, paired=%s", async (prePairDevice) => {
       const ws = await openTailscaleWs(tailscaleEndpoint, { origin: tailscaleOrigin });
       const res = await connectReq(ws, {
         skipDefaultAuth: true,
+        prePairDevice,
         client: {
           ...CONTROL_UI_CLIENT,
         },
@@ -289,7 +290,8 @@ export function registerAuthModesSuite(): void {
       expect(res.ok, JSON.stringify(res)).toBe(true);
       // SAFETY: a successful connect response carries the hello-ok payload shape.
       const payload = res.payload as { auth?: { deviceToken?: string } } | undefined;
-      expect(payload?.auth?.deviceToken).toBe(undefined);
+      expect(res.payload).toMatchObject({ auth: { method: "tailscale" } });
+      expect(payload?.auth?.deviceToken).toBeUndefined();
       testTailscaleWhois.calls.length = 0;
 
       const stateDir = process.env.OPENCLAW_STATE_DIR;
@@ -314,6 +316,9 @@ export function registerAuthModesSuite(): void {
         "x-forwarded-host": "gateway.tailnet.ts.net",
         "tailscale-user-login": "peter",
         "tailscale-user-name": "Peter",
+        ...(payload?.auth?.deviceToken
+          ? { Authorization: `Bearer ${payload.auth.deviceToken}` }
+          : {}),
       };
 
       const media = await fetch(mediaUrl, { headers });

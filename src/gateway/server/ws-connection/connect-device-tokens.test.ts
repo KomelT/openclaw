@@ -15,6 +15,7 @@ it("fences person-bound credential publication when the profile row ends", async
     Parameters<typeof completeGatewayConnectDeviceTokens>[0] = {
     role: "operator",
     authResult: { ok: true, user: "person@example.test" },
+    authMethod: "token",
     device: {
       id: "device",
       publicKey: "key",

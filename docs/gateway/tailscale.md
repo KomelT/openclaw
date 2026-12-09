@@ -115,7 +115,8 @@ This tokenless flow assumes the gateway host is trusted. If untrusted local code
 
 Scope of the bypass:
 
-- Applies to the Control UI WebSocket auth surface and read-only `GET`/`HEAD` requests for Control UI profile avatars. Other HTTP API endpoints (`/v1/*`, `/tools/invoke`, `/api/channels/*`, etc.) never use Tailscale identity-header auth. They always follow the gateway's normal HTTP auth mode.
+- Applies to the Control UI WebSocket auth surface and read-only `GET`/`HEAD` requests for Control UI media, including avatars, personal backgrounds, and chat attachments. Other HTTP API endpoints (`/v1/*`, `/tools/invoke`, `/api/channels/*`, etc.) never use Tailscale identity-header auth. They always follow the gateway's normal HTTP auth mode.
+- Browser sessions signed in through Tailscale do not receive a reusable device token, even if that browser was previously paired using a Gateway secret. Media reads verify the current Tailscale identity and retain their profile, scope, and resource-access checks.
 - For Control UI operator sessions that already carry browser device identity, a verified Tailscale identity skips the bootstrap-token/QR pairing round trip.
 - A native app that reconnects through Serve with its paired device token keeps the verified Tailscale identity, so [named operator roles](/gateway/operator-scopes) apply to that person.
 - It does not bypass device identity itself: device-less clients are still rejected, and node-role connections still go through normal pairing and auth checks.

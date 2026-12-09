@@ -31,6 +31,7 @@ type DeviceTokenInputs = Pick<
   | "deviceTokenSharedGatewaySessionGeneration"
   | "handoffBootstrapProfile"
   | "authResult"
+  | "authMethod"
   | "remoteIngressPrincipal"
   | "scopes"
 >;
@@ -152,7 +153,9 @@ export function createGatewayConnectDeviceTokenPreparation(
       state.remoteIngressPrincipal ||
       (role === "operator" &&
         authResult.openclawId?.kind !== "owner" &&
-        (isOperatorRoleEnforcedFor(configSnapshot, subject) || subject.openclawIdMember) &&
+        (isOperatorRoleEnforcedFor(configSnapshot, subject) ||
+          subject.openclawIdMember ||
+          (state.authMethod === "tailscale" && (state.isBrowserOperatorUi || state.isWebchat))) &&
         authResult.user?.trim())
         ? { deviceToken: null, bootstrapDeviceTokens: [] }
         : await issueGatewayConnectDeviceTokens({

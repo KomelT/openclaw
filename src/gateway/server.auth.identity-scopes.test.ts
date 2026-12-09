@@ -770,6 +770,7 @@ test.each<[string, string | undefined, boolean]>([
   testTailscaleWhois.value = { login, name: "Cached Person" };
   const identityPath = deviceIdentityPath("identity-tailscale-reconnect");
   const identity = loadOrCreateDeviceIdentity({ path: identityPath });
+  const profileId = ensureProfileForEmail(login).id;
 
   await withIdentityServer(async ({ server, tailscale }) => {
     const endpoint = tailscaleEndpoint(server);
@@ -779,10 +780,11 @@ test.each<[string, string | undefined, boolean]>([
       role: "operator",
     };
     const options = { scopes: READ_WRITE, deviceIdentityPath: identityPath };
-    const { ws: initialWs, connected: initial } = await tailscale(login, options);
-    const profileId = await verifiedProfile(initialWs, initial);
-    expect(profileId).toBeTypeOf("string");
-    expect(profileId).not.toBe(GATEWAY_OWNER_PROFILE_ID);
+    const { ws: initialWs, connected: initial } = await tailscale(login, {
+      ...options,
+      token: "secret",
+    });
+    expect(await verifiedProfile(initialWs, initial)).toBe(GATEWAY_OWNER_PROFILE_ID);
     const initialAuth = (initial.payload as HelloOk).auth;
     if (!initialAuth.deviceToken) {
       throw new Error("expected a Gateway-issued device token");
@@ -1031,6 +1033,5 @@ test("keeps Tailscale identity scopes without a named-role cap when only definit
     const { connected } = await tailscale(login, { scopes: ["operator.read"] });
     expectScopes(connected, READ_WRITE);
     expect(responseAuth(connected)?.sessionCap).toBeUndefined();
-    expect(responseAuth(connected)?.deviceToken).toBeTruthy();
   });
 });
