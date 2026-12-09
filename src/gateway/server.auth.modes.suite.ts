@@ -3,6 +3,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { renderBitmapTextPngBase64 } from "../../test/helpers/live-image-probe.js";
 import { setRuntimeConfigSnapshot } from "../config/runtime-snapshot.js";
 import { acquireTestPortBlock } from "../test-utils/port-claims.js";
 import {
@@ -351,6 +352,93 @@ export function registerAuthModesSuite(): void {
       const status = await rpcReq(ws, "status");
       expect(status.ok).toBe(true);
       ws.close();
+    });
+
+    test("denies outside-image approval to a paired non-admin Tailscale browser", async () => {
+      const stateDir = process.env.OPENCLAW_STATE_DIR;
+      if (!stateDir) {
+        throw new Error("expected isolated media test state");
+      }
+      const ws = await openTailscaleWs(tailscaleEndpoint, { origin: tailscaleOrigin });
+      try {
+        const hello = await connectReq(ws, {
+          skipDefaultAuth: true,
+          prePairDevice: true,
+          client: CONTROL_UI_CLIENT,
+          deviceIdentityPath: path.join(stateDir, "outside-reader", "client", "credentials.sqlite"),
+          scopes: ["operator.read"],
+        });
+        expect(hello.ok).toBe(true);
+        expect(hello.payload).toMatchObject({
+          auth: { method: "tailscale", scopes: ["operator.read"] },
+        });
+        expect(hello.payload).not.toHaveProperty("auth.deviceToken");
+        const self = await rpcReq<{ profile: { id: string } }>(ws, "users.self");
+        expect(self.ok).toBe(true);
+        expect(self.payload?.profile.id).toBeTruthy();
+        expect(self.payload?.profile.id).not.toBe("gateway-owner");
+
+        const outside = path.join(stateDir, "media-policy-outside", "approval-proof.png");
+        await fs.mkdir(path.dirname(outside), { recursive: true });
+        const png = Buffer.from(renderBitmapTextPngBase64("A222"), "base64");
+        await fs.writeFile(outside, png);
+        const url = new URL(
+          "/__openclaw__/assistant-media",
+          `http://${tailscaleEndpoint.host}:${tailscaleEndpoint.port}`,
+        );
+        url.searchParams.set("source", outside);
+        const meta = new URL(url);
+        meta.searchParams.set("meta", "1");
+        const allow = new URL(meta);
+        allow.searchParams.set("allow", "1");
+        const headers = {
+          origin: tailscaleOrigin,
+          "sec-fetch-site": "same-origin",
+          "x-forwarded-for": "100.64.0.1",
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": "gateway.tailnet.ts.net",
+          "tailscale-user-login": "peter",
+          "tailscale-user-name": "Peter",
+        };
+        const before = await fetch(meta, { headers });
+        expect(before.status).toBe(200);
+        const outsideMeta = await before.json();
+        expect(outsideMeta).toMatchObject({ available: false, code: "outside-allowed-folders" });
+        const withoutTicket = await fetch(url, { headers });
+        expect([403, 404]).toContain(withoutTicket.status);
+        await withoutTicket.body?.cancel();
+
+        const readerAllow = await fetch(allow, { method: "POST", headers });
+        const readerPayload = await readerAllow.json();
+        const readerBytesUrl = new URL(url);
+        if (typeof readerPayload.mediaTicket === "string") {
+          readerBytesUrl.searchParams.set("mediaTicket", readerPayload.mediaTicket);
+        }
+        const readerBytes = await fetch(readerBytesUrl, { headers });
+        const readerMatches = Buffer.from(await readerBytes.arrayBuffer()).equals(png);
+
+        const ownerHeaders = { ...headers, authorization: "Bearer secret" };
+        const ownerAllow = await fetch(allow, { method: "POST", headers: ownerHeaders });
+        expect(ownerAllow.status).toBe(200);
+        const ownerPayload = await ownerAllow.json();
+        const ownerTicket = ownerPayload.mediaTicket;
+        expect(ownerPayload.available).toBe(true);
+        expect(typeof ownerTicket).toBe("string");
+        const ownerBytesUrl = new URL(url);
+        ownerBytesUrl.searchParams.set("mediaTicket", ownerTicket);
+        const ownerBytes = await fetch(ownerBytesUrl, { headers: ownerHeaders });
+        expect(ownerBytes.status).toBe(200);
+        expect(Buffer.from(await ownerBytes.arrayBuffer()).equals(png)).toBe(true);
+
+        expect.soft(outsideMeta.canAllow === true).toBe(false);
+        expect.soft(readerAllow.status).toBe(403);
+        expect.soft(readerPayload.available === true).toBe(false);
+        expect.soft(typeof readerPayload.mediaTicket === "string").toBe(false);
+        expect.soft([403, 404]).toContain(readerBytes.status);
+        expect(readerMatches).toBe(false);
+      } finally {
+        ws.close();
+      }
     });
 
     test("connects with shared token but clears scopes when tailscale auth skips device", async () => {

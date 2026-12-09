@@ -384,7 +384,7 @@ function resolvePreparedAssistantMediaPolicy(
     workspaceOnly,
     reader,
     profileId: auth.authenticatedUserProfile?.profileId,
-    canAllow: auth.operatorScopes.includes("operator.admin"),
+    canAllow: auth.authMethod !== "tailscale" && auth.operatorScopes.includes("operator.admin"),
   };
 }
 
