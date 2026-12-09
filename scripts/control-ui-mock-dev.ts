@@ -88,7 +88,7 @@ import {
   startSessionDesignSandbox,
   type SessionDesignSandbox,
 } from "./control-ui-mock-session-design.ts";
-import { buildSessionsHubFixture } from "./control-ui-mock-sessions-hub.ts";
+import { buildSessionsHubFixture, SESSIONS_HUB_ROLES } from "./control-ui-mock-sessions-hub.ts";
 import { skillLibraryMockInitScript } from "./control-ui-mock-skill-library.ts";
 import { skillWorkshopMockInitScript } from "./control-ui-mock-skill-workshop.js";
 import { buildProfileUsageMocks } from "./control-ui-mock-usage.ts";
@@ -1038,12 +1038,18 @@ function buildConfigMocks(
     swarmEnabled?: boolean;
     workboardEnabled?: boolean;
     uiTheme?: string;
+    roleDefinitions?: Record<string, unknown>;
   } = {},
 ) {
   const config = {
     logging: { level: "info", consoleTimestamps: true },
     messages: { queueLimit: 5, responsePrefix: "" },
-    gateway: { port: 18789, bind: "127.0.0.1", publicOrigin: "https://gateway.example" },
+    gateway: {
+      port: 18789,
+      bind: "127.0.0.1",
+      publicOrigin: "https://gateway.example",
+      ...(options.roleDefinitions ? { roles: { definitions: options.roleDefinitions } } : {}),
+    },
     agents: { defaults: { thinkingDefault: "medium" } },
     commands: { native: "auto", nativeSkills: "auto" },
     models: { mode: "merge" },
@@ -2295,6 +2301,7 @@ async function createChatPickerScenario(
     swarmEnabled: fixture === "swarm",
     workboardEnabled: fixture === "workboard" || fixture === "workboard-states",
     uiTheme: process.env.MOCK_UI_THEME,
+    roleDefinitions: fixture === "sessions-hub" ? SESSIONS_HUB_ROLES : undefined,
   });
   const fixtureSessionKey =
     fixture === "approval"
@@ -3513,6 +3520,14 @@ async function createChatPickerScenario(
   if (fixture === "sessions-hub") {
     const hub = buildSessionsHubFixture(Date.now());
     scenario.sessions = hub.sessions;
+    scenario.featureMethods = [
+      ...(scenario.featureMethods ?? []),
+      "projects.add",
+      "projects.list",
+      "projects.register",
+      "projects.remove",
+      "projects.rename",
+    ];
     scenario.repeatingSessionEvents = { events: [] };
     scenario.sessionGroups = [...hub.groups];
     scenario.bootstrapPreferences = {
@@ -3539,6 +3554,7 @@ async function createChatPickerScenario(
         })),
       },
       "sessions.list": { cases: buildSessionListCases(hub.sessions, {}, hub.owners) },
+      "projects.list": { projects: hub.projects },
     };
   }
   if (fixture === "inbox") {
