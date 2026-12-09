@@ -722,6 +722,11 @@ or the existing `/v1/usage` snapshot.
 
 ## Troubleshooting
 
+During automatic model fallback, an OpenAI Responses request that ClawRouter
+rejects for its inherited speed can retry at a lower speed: Ultrafast to Fast,
+then Fast to Standard if needed. This does not change the saved session speed or
+rewrite a tier explicitly supplied in the request.
+
 An upstream Anthropic `400` reporting `credit balance is too low` is a
 ClawRouter upstream-service failure, not a rejected ClawRouter key. OpenClaw
 keeps that key available to other requests and immediately tries the next configured

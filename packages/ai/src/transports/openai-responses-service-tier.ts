@@ -1,5 +1,25 @@
 import { isRecord } from "@openclaw/normalization-core/record-coerce";
 
+type ServiceTierRejection = (error: unknown) => boolean;
+const ROUTED_FALLBACK_TIER = Symbol.for("openclaw.responses.routed-fallback-tier");
+type RoutedFallbackTier = { tier: "ultrafast" | "priority"; rejects: ServiceTierRejection };
+
+export function setRoutedFallbackServiceTier(payload: object, fallback?: RoutedFallbackTier): void {
+  if (fallback) {
+    Object.assign(payload, { [ROUTED_FALLBACK_TIER]: fallback });
+  } else {
+    Reflect.deleteProperty(payload, ROUTED_FALLBACK_TIER);
+  }
+}
+
+export function readRoutedFallbackServiceTier(payload: {
+  service_tier?: unknown;
+  [ROUTED_FALLBACK_TIER]?: RoutedFallbackTier;
+}) {
+  const fallback = payload[ROUTED_FALLBACK_TIER];
+  return fallback && fallback.tier === payload.service_tier ? fallback.rejects : undefined;
+}
+
 /** Only an explicit parameter rejection permits resending at a slower tier. */
 export function isResponsesServiceTierRejection(error: unknown): boolean {
   if (!isRecord(error)) {
@@ -31,8 +51,9 @@ export function isResponsesServiceTierRejection(error: unknown): boolean {
 export function nextResponsesServiceTier(
   requestedTier: unknown,
   error: unknown,
+  rejects = isResponsesServiceTierRejection,
 ): "priority" | "default" | undefined {
-  if (!isResponsesServiceTierRejection(error)) {
+  if (!rejects(error)) {
     return undefined;
   }
   return requestedTier === "ultrafast"

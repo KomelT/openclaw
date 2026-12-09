@@ -23,6 +23,8 @@ import { stripEncryptedReasoningContentFields } from "./openai-responses-replay-
 import {
   isResponsesServiceTierRejection,
   nextResponsesServiceTier,
+  readRoutedFallbackServiceTier,
+  setRoutedFallbackServiceTier,
 } from "./openai-responses-service-tier.js";
 import { log } from "./openai-transport-shared.js";
 import { decodeSseFrames } from "./transport-stream-shared.js";
@@ -357,22 +359,34 @@ export async function createResponsesStreamWithRecovery(params: {
   const recoverServiceTier = (
     attempt: ResponsesEncryptedContentAttempt<OpenAIResponsesRequestParams>,
     error: unknown,
+    beforeHttpAcceptance = false,
   ): typeof attempt | undefined => {
+    const rejects = beforeHttpAcceptance
+      ? readRoutedFallbackServiceTier(attempt.request)
+      : undefined;
     if (
       params.requestOptions?.signal?.aborted ||
-      !supportsNativeOpenAIResponsesEndpoint(params.model)
+      (!rejects && !supportsNativeOpenAIResponsesEndpoint(params.model))
     ) {
       return undefined;
     }
     const tier = attempt.request.service_tier;
-    const next = nextResponsesServiceTier(tier, error);
+    const next = nextResponsesServiceTier(tier, error, rejects);
     if (!next || (tier !== "ultrafast" && tier !== "priority")) {
       return undefined;
     }
-    tierCeiling = next;
+    const request = { ...attempt.request, service_tier: next };
+    if (rejects) {
+      setRoutedFallbackServiceTier(
+        request,
+        next === "priority" ? { tier: next, rejects } : undefined,
+      );
+    } else {
+      tierCeiling = next;
+    }
     params.onServiceTierRejected?.(tier);
     log.info(`[responses] rejected ${tier} tier; retrying with ${next}`);
-    return { ...attempt, request: { ...attempt.request, service_tier: next } };
+    return { ...attempt, request };
   };
   const send = async (
     initialAttempt: ResponsesEncryptedContentAttempt<OpenAIResponsesRequestParams>,
@@ -409,7 +423,7 @@ export async function createResponsesStreamWithRecovery(params: {
         return { stream, response, attempt };
       } catch (error) {
         let nextAttempt =
-          (!responseAccepted ? recoverServiceTier(attempt, error) : undefined) ??
+          (!responseAccepted ? recoverServiceTier(attempt, error, true) : undefined) ??
           (await resolveNextResponsesEncryptedContentAttempt(attempt, error, {
             buildItemConflictRequest: params.buildItemConflictRequest,
           }));

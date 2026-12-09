@@ -114,7 +114,15 @@ function setHeaderDefault(
   }
 }
 
-const openAiServiceTier = buildProviderStreamFamilyHooks("openai-responses-service-tier");
+const openAiServiceTier = buildProviderStreamFamilyHooks("openai-responses-service-tier", {
+  rejectsRoutedServiceTier: (error) => {
+    const response = readRecord(error);
+    return (
+      response?.status === 400 &&
+      (readRecord(response.error)?.code ?? response.code) === "service_tier_not_allowed"
+    );
+  },
+});
 const cohereCompatibility = buildProviderStreamFamilyHooks("cohere-compatibility");
 const xaiReasoning = buildProviderStreamFamilyHooks("xai-responses-reasoning");
 const log = createSubsystemLogger("clawrouter-stream");

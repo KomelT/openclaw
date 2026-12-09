@@ -54,7 +54,7 @@ describe("ClawRouter agent service-tier HTTP composition", () => {
   let discovered: ModelProviderConfig;
   const catalogRequests: Array<{ path?: string; authorization?: string }> = [];
   const requests: CapturedRequest[] = [];
-  let mode: "complete" | "reject" | "reject-tier" | "hold" = "complete";
+  let mode: "complete" | "reject" | "reject-tier" | "rebuild-tier" | "hold" = "complete";
   let held = createDeferred<ServerResponse>();
   let peerClosed = createDeferred();
 
@@ -163,8 +163,14 @@ describe("ClawRouter agent service-tier HTTP composition", () => {
               body: JSON.parse(bodyText),
             });
             const payload = requests.at(-1)?.body;
+            if (mode === "rebuild-tier" && payload?.service_tier === "priority") {
+              mode = "reject-tier";
+              respondJson(reply, { error: { code: "item_conflict", message: "Item exists" } }, 409);
+              return;
+            }
             if (
-              mode === "reject-tier" ||
+              ((mode === "reject-tier" || mode === "rebuild-tier") &&
+                (payload?.service_tier === "ultrafast" || payload?.service_tier === "priority")) ||
               (payload?.model === "openai/key-limited" && payload.service_tier === "ultrafast") ||
               (payload?.model === "openai/standard-key" && payload.service_tier === "priority")
             ) {
@@ -323,11 +329,12 @@ describe("ClawRouter agent service-tier HTTP composition", () => {
   async function rejectedCall(
     rejection: "reject" | "reject-tier",
     params: Parameters<typeof prepare>[0],
+    options?: Parameters<typeof call>[1],
   ) {
     mode = rejection;
     const before = requests.length;
     try {
-      const result = await call(params);
+      const result = await call(params, options);
       expect(result.stopReason).toBe("error");
       expect(result.errorMessage).toContain(
         rejection === "reject-tier" ? "allowed tiers: default" : "Synthetic route policy denied",
@@ -498,6 +505,70 @@ describe("ClawRouter agent service-tier HTTP composition", () => {
     expect(request.body.service_tier).toBe("priority");
   });
 
+  it("recovers a rejected inherited Ultrafast fallback at Standard", async () => {
+    const before = requests.length;
+    mode = "reject-tier";
+    try {
+      const result = await call({
+        id: "openai/ultra-fixture",
+        override: { fastMode: "ultrafast" },
+        fallbackActive: true,
+      });
+      expect(result.stopReason).toBe("stop");
+      expect(requests.slice(before).map((request) => request.body.service_tier)).toEqual([
+        "ultrafast",
+        "priority",
+        "default",
+      ]);
+    } finally {
+      mode = "complete";
+    }
+  });
+
+  it("does not downgrade a caller-authored fallback tier after rejection", async () => {
+    const request = await rejectedCall(
+      "reject-tier",
+      { id: "openai/ultra-fixture", override: { fastMode: "ultrafast" }, fallbackActive: true },
+      {
+        onPayload: async (payload) => ({
+          ...(payload as Record<string, unknown>),
+          service_tier: "ultrafast",
+        }),
+      },
+    );
+    expect(request.body.service_tier).toBe("ultrafast");
+  });
+
+  it.each([true, "ultrafast"] as const)(
+    "does not downgrade an explicit tier on a rebuilt fallback request after Fast %s",
+    async (fastMode) => {
+      const before = requests.length;
+      let payloads = 0;
+      mode = "rebuild-tier";
+      try {
+        const result = await call(
+          { id: "openai/ultra-fixture", override: { fastMode }, fallbackActive: true },
+          {
+            onPayload: async (payload) => {
+              if (++payloads === 2) {
+                return { ...(payload as Record<string, unknown>), service_tier: "ultrafast" };
+              }
+            },
+          },
+        );
+        expect(requests.slice(before).map((request) => request.body.service_tier)).toEqual(
+          fastMode === "ultrafast"
+            ? ["ultrafast", "priority", "ultrafast"]
+            : ["priority", "ultrafast"],
+        );
+        expect(result.stopReason).toBe("error");
+        expect(result.errorMessage).toContain("allowed tiers: default");
+      } finally {
+        mode = "complete";
+      }
+    },
+  );
+
   it.each([true, "ultrafast"] as const)(
     "keeps an explicit async payload tier ahead of Fast %s",
     async (fastMode) => {
@@ -583,7 +654,7 @@ describe("ClawRouter agent service-tier HTTP composition", () => {
   );
 
   it("surfaces HTTP rejection without retrying or borrowing a native provider credential", async () => {
-    await rejectedCall("reject", { override: { fastMode: true } });
+    await rejectedCall("reject", { override: { fastMode: true }, fallbackActive: true });
   });
 
   it("preserves abort through the composed hook and closes the HTTP response", async () => {

@@ -1,3 +1,4 @@
+import { setRoutedFallbackServiceTier } from "@openclaw/ai/internal/openai";
 import { resolveOpenAIResponsesPayloadPolicy } from "@openclaw/ai/internal/openai-responses-payload-policy";
 import type { StreamFn } from "../agents/runtime/index.js";
 import { supportsOpenAIResponsesFastMode } from "../llm/providers/openai-fast-mode.js";
@@ -94,6 +95,7 @@ function resolveBooleanFastMode(
 function createResponsesServiceTierStream(
   ctx: ProviderWrapStreamFnContext,
   routed = false,
+  rejectsRoutedServiceTier?: (error: unknown) => boolean,
 ): StreamFn {
   const underlying = ctx.streamFn ?? streamSimple;
   const serviceTier = resolveOpenAIServiceTier(ctx.extraParams);
@@ -120,8 +122,20 @@ function createResponsesServiceTierStream(
       return underlying(model, context, options);
     }
     return streamWithPayloadPatch(underlying, model, context, options, (payload) => {
-      if (payload.service_tier === undefined) {
+      const generated = payload.service_tier === undefined;
+      if (generated) {
         payload.service_tier = tier;
+      }
+      if (
+        ctx.fallbackActive &&
+        fastMode &&
+        rejectsRoutedServiceTier &&
+        (tier === "ultrafast" || tier === "priority")
+      ) {
+        setRoutedFallbackServiceTier(
+          payload,
+          generated ? { tier, rejects: rejectsRoutedServiceTier } : undefined,
+        );
       }
     });
   };
@@ -133,6 +147,7 @@ export function buildProviderStreamFamilyHooks(
    * Family key selecting the exact wrapper bundle to attach to a provider.
    */
   family: ProviderStreamFamily,
+  options?: { rejectsRoutedServiceTier?: (error: unknown) => boolean },
 ): ProviderStreamFamilyHooks {
   switch (family) {
     case "opencode-responses":
@@ -265,7 +280,7 @@ export function buildProviderStreamFamilyHooks(
     case "openai-responses-service-tier":
       return {
         wrapStreamFn: (ctx: ProviderWrapStreamFnContext) =>
-          createResponsesServiceTierStream(ctx, true),
+          createResponsesServiceTierStream(ctx, true, options?.rejectsRoutedServiceTier),
       };
     case "openrouter-thinking":
       return {
