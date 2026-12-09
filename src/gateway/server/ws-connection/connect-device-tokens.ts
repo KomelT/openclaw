@@ -92,6 +92,13 @@ async function issueGatewayConnectDeviceTokens(params: {
           isIssuanceCurrent: params.isIssuanceCurrent,
         })
       : null;
+  if (
+    role === "operator" &&
+    state.authMethod === "tailscale" &&
+    (isBrowserOperatorUi || isWebchat)
+  ) {
+    return { deviceToken: null, bootstrapDeviceTokens: [] };
+  }
   const bootstrapDeviceTokens: DeviceAuthorizedGatewayConnect["bootstrapDeviceTokens"] = [];
   if (issuedDeviceGrant) {
     bootstrapDeviceTokens.push({
@@ -153,9 +160,7 @@ export function createGatewayConnectDeviceTokenPreparation(
       state.remoteIngressPrincipal ||
       (role === "operator" &&
         authResult.openclawId?.kind !== "owner" &&
-        (isOperatorRoleEnforcedFor(configSnapshot, subject) ||
-          subject.openclawIdMember ||
-          (state.authMethod === "tailscale" && (state.isBrowserOperatorUi || state.isWebchat))) &&
+        (isOperatorRoleEnforcedFor(configSnapshot, subject) || subject.openclawIdMember) &&
         authResult.user?.trim())
         ? { deviceToken: null, bootstrapDeviceTokens: [] }
         : await issueGatewayConnectDeviceTokens({
