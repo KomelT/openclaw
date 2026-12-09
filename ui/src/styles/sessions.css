@@ -643,32 +643,28 @@ a.session-row__main {
   margin-inline-start: auto;
 }
 
-.sessions-controls .projects-register.btn.primary {
+.btn.primary.projects-register {
   height: 36px;
   padding: 0 12px;
   box-shadow: none;
   font-size: 14px;
   font-weight: 600;
-}
 
-.projects-register > .oc-menu-item__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+  & > .oc-menu-item__label {
+    display: contents;
+  }
 
-.projects-register svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.25px;
-}
+  & svg {
+    stroke-width: 2.25px;
+  }
 
-.projects-register svg:last-child {
-  width: 14px;
-  height: 14px;
-  margin-inline: -1px -2px;
-  stroke-width: 2px;
-  opacity: 0.8;
+  & svg:last-child {
+    width: 14px;
+    height: 14px;
+    margin-inline: -1px -2px;
+    stroke-width: 2px;
+    opacity: 0.8;
+  }
 }
 
 .projects-group__count {
@@ -680,19 +676,16 @@ a.session-row__main {
 .projects-row__icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--text) 10%, var(--bg));
   color: var(--muted);
+
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
 }
 
-.projects-row__icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-button.projects-row__main {
+.projects-row__main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -710,12 +703,11 @@ button.projects-row__main {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  white-space: nowrap;
-}
 
-.projects-row__shared svg {
-  width: 13px;
-  height: 13px;
+  & svg {
+    width: 13px;
+    height: 13px;
+  }
 }
 
 .sessions-load-more {
@@ -1133,39 +1125,37 @@ button.projects-row__main {
 }
 
 @media (max-width: 640px) {
-  :is(openclaw-sessions-page, openclaw-projects-page) .hub-page-header .page-subtitle {
-    display: none;
-  }
+  :is(openclaw-sessions-page, openclaw-projects-page) {
+    .hub-page-header .page-subtitle {
+      display: none;
+    }
 
-  :is(openclaw-sessions-page, openclaw-projects-page) .content-header.hub-page-header--stacked {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "title"
-      "tabs";
-  }
+    .content-header.hub-page-header--stacked {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "title"
+        "tabs";
+    }
 
-  :is(openclaw-sessions-page, openclaw-projects-page)
-    .sessions-hub-header
-    .hub-page-header__actions {
-    display: none;
-  }
+    .sessions-hub-header .hub-page-header__actions {
+      display: none;
+    }
 
-  :is(openclaw-sessions-page, openclaw-projects-page)
-    .content-header.hub-page-header--stacked.sessions-hub-header
-    .hub-page-header__tabs {
-    min-width: 0;
-    margin-block-start: 0;
-  }
+    .content-header.hub-page-header--stacked.sessions-hub-header .hub-page-header__tabs {
+      min-width: 0;
+      margin-block-start: 0;
+    }
 
-  :is(openclaw-sessions-page, openclaw-projects-page) .sessions-hub-header .hub-tabs {
-    gap: 0;
-  }
+    .sessions-hub-header .hub-tabs {
+      gap: 0;
+    }
 
-  :is(openclaw-sessions-page, openclaw-projects-page) .sessions-hub-header .hub-tab {
-    flex: 1 1 0;
-    justify-content: center;
-    padding: 12px 0 13px;
-    font-size: 15px;
+    .sessions-hub-header .hub-tab {
+      flex: 1 1 0;
+      justify-content: center;
+      padding: 12px 0 13px;
+      font-size: 15px;
+    }
   }
 
   openclaw-sessions-page .session-row input.oc-checkbox.oc-checkbox {
@@ -1280,24 +1270,20 @@ button.projects-row__main {
     padding-inline-end: 12px;
   }
 
-  .sessions-controls .projects-register.btn.primary {
+  .btn.primary.projects-register {
     width: 44px;
     height: 44px;
     padding: 0;
     border-radius: 12px;
-  }
 
-  .projects-register .projects-register__label,
-  .projects-register svg:last-child {
-    display: none;
-  }
+    & .projects-register__label,
+    & svg:last-child {
+      display: none;
+    }
 
-  .projects-register > .oc-menu-item__label {
-    justify-content: center;
-  }
-
-  .projects-register svg {
-    width: 20px;
-    height: 20px;
+    & svg {
+      width: 20px;
+      height: 20px;
+    }
   }
 }
