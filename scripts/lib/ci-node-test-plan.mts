@@ -465,6 +465,9 @@ const COMPACT_HOSTED_MAIN_MAX_FILES = new Map([
   ["agentic-commands-status-tools", 64],
   ["agentic-commands-doctor", 64],
 ]);
+const COMPACT_HOSTED_RELEASE_GATEWAY_MAX_FILES = new Map([
+  ["agentic-control-plane-runtime-server", 64],
+]);
 const HOSTED_MAIN_UPDATE_TEST = "src/cli/update-cli.test.ts";
 // Trusted forks can use the GitHub profile on Blacksmith. Every compact
 // profile must fit the same runner-registration allowance.
@@ -3727,6 +3730,9 @@ function splitOversizedCompactGroup(
     (usesHostedFileBounds && (fullInventory || group.shard_name === "agentic-gateway-methods"))
       ? COMPACT_HOSTED_MAIN_MAX_FILES.get(group.shard_name)
       : undefined) ??
+    (runnerBackend === "github" && fullInventory
+      ? COMPACT_HOSTED_RELEASE_GATEWAY_MAX_FILES.get(group.shard_name)
+      : undefined) ??
     (usesHostedFileBounds && group.shard_name === "core-runtime-infra-storage-state"
       ? COMPACT_HOSTED_STORAGE_STATE_MAX_FILES
       : undefined);
@@ -5236,6 +5242,8 @@ function createCompactNodeTestShardBundles(
         (((compactMode === "push" || !options.mainValidation) &&
           /^agentic-gateway-methods(?:-hosted-\d+)?$/u.test(planned.group.shard_name) &&
           (planned.group.includePatterns?.length ?? 0) > 32) ||
+          (options.includeReleaseOnlyRuntimeTests === true &&
+            COMPACT_HOSTED_RELEASE_GATEWAY_MAX_FILES.has(group.shard_name)) ||
           (compactMode === "push" &&
             (/^agentic-control-plane-agent-chat(?:-hosted-\d+)?$/u.test(planned.group.shard_name) ||
               planned.group.includePatterns?.includes(HOSTED_MAIN_UPDATE_TEST))));

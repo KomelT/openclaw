@@ -105,6 +105,7 @@ function expectBoundedHostedGroups(mode: "push" | "main" | "full") {
 
   for (const [ownerName, maxFiles] of [
     ["agentic-control-plane-agent-chat", 30],
+    ...(full ? ([["agentic-control-plane-runtime-server", 64]] as const) : []),
     ["agentic-gateway-methods", 96],
     ["agentic-agents-support", 64],
     ["core-runtime-config", 64],
@@ -143,10 +144,11 @@ function expectBoundedHostedGroups(mode: "push" | "main" | "full") {
           );
         }
         if (
-          !mainValidation &&
-          !full &&
-          (ownerName === "agentic-control-plane-agent-chat" ||
-            (ownerName === "agentic-gateway-methods" && files.length > 32))
+          (full && ownerName === "agentic-control-plane-runtime-server") ||
+          (!mainValidation &&
+            !full &&
+            (ownerName === "agentic-control-plane-agent-chat" ||
+              (ownerName === "agentic-gateway-methods" && files.length > 32)))
         ) {
           expect(job.groups).toHaveLength(1);
         }
