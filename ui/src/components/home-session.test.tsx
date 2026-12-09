@@ -133,13 +133,14 @@ it("registers as the Home dock selection target only while active as Home and wr
   expect(dock.canAttachHomeSelection(outsideNode)).toBe(true);
   expect(dock.canAttachHomeSelection(homeHost)).toBe(false);
 
-  // Removing context first proves external selection re-enables it and focuses the dock composer.
-  view.getByRole("button", { name: "Remove work context" }).click();
-  await waitForSolid(() => expect(view.container.querySelector("pre")).toBeNull());
+  expect(homeHost.querySelector(".assistant-panel-context")).toBeNull();
+  expect(homeHost.querySelector("openclaw-chat-pane")?.workContext).toBeUndefined();
   chatInputOwnerForContext(context).claim("page");
   expect(dock.attachHomeSelection("Quoted from work chat")).toBe(true);
   await waitForSolid(() =>
-    expect(view.container.querySelector("pre")?.textContent).toContain("Quoted from work chat"),
+    expect(homeHost.querySelector("openclaw-chat-pane")?.workContext?.selection).toBe(
+      "Quoted from work chat",
+    ),
   );
   expect(chatInputOwnerForContext(context).current).toBe("dock");
   expect(focusComposerInput).toHaveBeenCalledOnce();
@@ -152,7 +153,10 @@ it("registers as the Home dock selection target only while active as Home and wr
   expect(dock.canAttachHomeSelection()).toBe(true);
 
   // Plugin sessions rendered in the same dock do not claim Home selection handoff.
-  view.getByRole("button", { name: "Remove work context" }).click();
+  view.getByRole("button", { name: "Remove selected text" }).click();
+  await waitForSolid(() =>
+    expect(homeHost.querySelector("openclaw-chat-pane")?.workContext).toBeUndefined(),
+  );
   setHomeDock(false);
   await waitForSolid(() => {
     expect(dock.canAttachHomeSelection()).toBe(false);
