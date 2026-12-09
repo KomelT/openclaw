@@ -44,9 +44,12 @@ const SKELETON_ROW_COUNT = 4;
 const PHONE_LAYOUT_QUERY = "(max-width: 640px)";
 type RosterOutcome = { ok: true } | { ok: false; error: unknown };
 
-function SkeletonRows() {
+function SkeletonRows(props: Pick<SessionsProps, "groupBy">) {
   return (
     <div class="session-list session-list--skeleton" aria-hidden="true">
+      <Show when={props.groupBy !== "none"}>
+        <div class="session-list__heading" />
+      </Show>
       <Repeat count={SKELETON_ROW_COUNT}>
         {(index) => (
           <div class="session-row session-row--skeleton">
@@ -457,7 +460,7 @@ function SessionsListArea(
     return (
       <>
         {!props.result && isPending(props.readRoster) ? (
-          <SkeletonRows />
+          <SkeletonRows groupBy={props.groupBy} />
         ) : !props.readRoster().ok || props.error || !props.result || !empty() ? undefined : (
           <div class="sessions-empty" role="status" aria-live="polite">
             <div class="sessions-empty__message">
@@ -476,7 +479,7 @@ function SessionsListArea(
   }
   return (
     <>
-      <Loading fallback={!props.result ? <SkeletonRows /> : null}>
+      <Loading fallback={!props.result ? <SkeletonRows groupBy={props.groupBy} /> : null}>
         <ListStatus />
       </Loading>
       <SessionList {...props} />
