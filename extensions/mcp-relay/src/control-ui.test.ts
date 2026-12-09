@@ -281,6 +281,35 @@ it("revokes another person's grant as admin and shows the authoritative result",
   expect(document.querySelector('[role="status"]')?.textContent).toContain("Team app revoked.");
 });
 
+it("keeps keyboard retry on the exact rejected revoke without stealing focus", async () => {
+  const first = Promise.withResolvers<unknown>();
+  const second = Promise.withResolvers<unknown>();
+  const { request } = fixture([
+    { ...grants, grants: [grant, { ...grant, grantId: "grant-second" }] },
+    first.promise,
+    second.promise,
+  ]);
+  await shows("Personal app");
+  const revoke = () => document.querySelectorAll<HTMLButtonElement>("article button")[1]!;
+  revoke().focus();
+  revoke().click();
+  first.reject(new Error("Synthetic rejection"));
+  await shows("Couldn’t confirm revocation for Personal app.");
+  expect(document.activeElement).toBe(revoke());
+
+  revoke().click();
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  outside.focus();
+  second.reject(new Error("Synthetic rejection"));
+  await shows("Couldn’t confirm revocation for Personal app.");
+  expect(document.activeElement).toBe(outside);
+  expect(request.mock.calls.slice(1)).toEqual([
+    ["mcp-relay.revoke", { grantId: "grant-second" }],
+    ["mcp-relay.revoke", { grantId: "grant-second" }],
+  ]);
+});
+
 it("preserves a confirmed revocation when only the following refresh fails", async () => {
   const pendingRefresh = Promise.withResolvers<unknown>();
   const { request } = fixture([ownedGrants, { revoked: true }, pendingRefresh.promise, grants]);
